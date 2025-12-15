@@ -1,0 +1,16 @@
+{
+  "name": "北海道雪季自由行",
+  "short_name": "北海道旅行",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F9FAFB",
+  "theme_color": "#6A8CC3",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

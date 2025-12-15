@@ -1,0 +1,1836 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>北海道雪季自由行 2026</title>
+    
+    <!-- PWA Setup -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6A8CC3">
+    <link rel="apple-touch-icon" href="icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Google Fonts: Zen Maru Gothic -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Handwritten Font for Polaroid -->
+    <link href="https://fonts.googleapis.com/css2?family=Delius&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --fuji-blue: #6A8CC3;
+            --snow-white: #F9FAFB;
+            --warm-gray: #EAE8E3;
+            --text-dark: #4A5568;
+            --cork-texture: url('https://www.transparenttextures.com/patterns/cork-board.png');
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--snow-white);
+            color: var(--text-dark);
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Washi Tape Effect */
+        .washi-tape {
+            position: absolute;
+            height: 30px;
+            width: 90px;
+            background-color: rgba(255, 255, 255, 0.6);
+            border-left: 2px dashed rgba(0,0,0,0.1);
+            border-right: 2px dashed rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 20;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Polaroid Effect */
+        .polaroid-container {
+            transition: transform 0.2s, z-index 0s;
+            will-change: transform;
+        }
+        
+        .polaroid-card {
+            background: white;
+            padding: 12px 12px 45px 12px;
+            box-shadow: 4px 6px 15px rgba(0,0,0,0.25);
+            overflow: visible; 
+            position: relative;
+        }
+
+        .bg-cork {
+            background-color: #D6C098;
+            background-image: var(--cork-texture);
+            background-repeat: repeat; 
+        }
+
+        /* Dragging styles */
+        .dragging {
+            opacity: 0.5;
+            border: 2px dashed #6A8CC3;
+        }
+
+        /* Tab Drag Over */
+        .tab-drag-over {
+            background-color: #6A8CC3 !important;
+            color: white !important;
+            transform: scale(1.1);
+        }
+
+        /* Hide Number Input Spinners */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .font-hand {
+            font-family: 'Delius', cursive;
+        }
+    </style>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fuji: '#6A8CC3',
+                        snow: '#F9FAFB',
+                        warmgray: '#EAE8E3',
+                        sumi: '#2D3748',
+                        // Custom Member Colors
+                        'mem-zhen': '#FF596B', 
+                        'mem-a': '#51DD68',    
+                        'mem-yan': '#54C9FF',  
+                        'mem-sen': '#FFBF24',  
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 h-screen overflow-hidden relative">
+
+    <div id="root" class="h-full w-full max-w-md mx-auto bg-snow relative shadow-2xl overflow-hidden flex flex-col"></div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, getDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Expose Firebase to global scope for React
+        window.firebaseModules = {
+            initializeApp, getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken,
+            getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc, getDoc, serverTimestamp, query, orderBy
+        };
+    </script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+        // ==========================================
+        // [Constants & Mock Data]
+        // ==========================================
+        
+        const DEFAULT_MEMBERS = [
+            { id: 'm1', name: '鎮宇', color: '#FF596B' }, 
+            { id: 'm2', name: 'Ash', color: '#51DD68' },  
+            { id: 'm3', name: '彥翰', color: '#54C9FF' }, 
+            { id: 'm4', name: '森', color: '#FFBF24' }    
+        ];
+        
+        const CATEGORIES = {
+            food: { icon: 'fa-utensils', color: 'bg-orange-100 text-orange-600', label: '食物' },
+            activity: { icon: 'fa-person-skiing', color: 'bg-blue-100 text-blue-600', label: '活動' },
+            shopping: { icon: 'fa-bag-shopping', color: 'bg-pink-100 text-pink-600', label: '購物' },
+            spot: { icon: 'fa-camera', color: 'bg-green-100 text-green-600', label: '景點' },
+            hotel: { icon: 'fa-bed', color: 'bg-purple-100 text-purple-600', label: '住宿' },
+            transport: { icon: 'fa-train', color: 'bg-gray-200 text-gray-600', label: '交通' },
+        };
+
+        const HOT_SPOTS_DATA = [
+            { name: '六花亭 札幌本店', area: '札幌', type: '伴手禮', rating: 4.8, lat: 43.0623, lng: 141.3506, desc: '必買萊姆葡萄餅乾，二樓可內用。' },
+            { name: 'GARAKU 湯咖哩', area: '札幌', type: '美食', rating: 4.6, lat: 43.0567, lng: 141.3533, desc: '排隊名店，湯頭濃郁。' },
+            { name: '大通公園 雪祭', area: '札幌', type: '景點', rating: 4.7, lat: 43.0601, lng: 141.3477, desc: '冬季限定，壯觀雪雕。' },
+            { name: '札幌電視塔', area: '札幌', type: '地標', rating: 4.5, lat: 43.0611, lng: 141.3564, desc: '俯瞰大通公園夜景。' },
+            { name: '佐藤水產 本店', area: '札幌', type: '購物', rating: 4.6, lat: 43.0625, lng: 141.3510, desc: '高品質海鮮伴手禮。' },
+            { name: '北一硝子三號館', area: '小樽', type: '景點', rating: 4.5, lat: 43.1925, lng: 141.0076, desc: '煤油燈咖啡廳氣氛絕佳。' },
+            { name: 'LeTAO 本店', area: '小樽', type: '甜點', rating: 4.8, lat: 43.1912, lng: 141.0088, desc: '雙層乳酪蛋糕必吃。' },
+            { name: '小樽音樂盒堂', area: '小樽', type: '購物', rating: 4.7, lat: 43.1905, lng: 141.0092, desc: '門口有蒸氣鐘，店內夢幻。' },
+            { name: '旭川拉麵村', area: '旭川', type: '美食', rating: 4.2, lat: 43.7825, lng: 142.4172, desc: '集合8家知名拉麵店。' },
+            { name: '美瑛選果', area: '美瑛', type: '購物', rating: 4.6, lat: 43.5898, lng: 142.4633, desc: '米其林一星餐廳與在地農產。' },
+            { name: '聖誕樹 (拍攝點)', area: '美瑛', type: '景點', rating: 4.7, lat: 43.5615, lng: 142.4938, desc: '雪原中的孤獨之樹。' },
+            { name: '登別溫泉街', area: '登別', type: '景點', rating: 4.5, lat: 42.4975, lng: 141.1465, desc: '充滿硫磺味的溫泉商店街。' },
+            { name: '閻魔堂', area: '登別', type: '景點', rating: 4.3, lat: 42.4982, lng: 141.1471, desc: '定時有變臉秀表演。' }
+        ];
+
+        const INITIAL_MEMBER_NAMES = DEFAULT_MEMBERS.map(m => m.name);
+
+        const INITIAL_ITINERARY = [
+            {
+                id: 'day1', date: '2026-01-15', day: '週四', location: '札幌', weather: '多雲時晴 -2°C', snow: '積雪少', bear: false,
+                spots: [
+                    { id: 1, time: '12:55', name: '新千歲機場', category: 'transport', desc: '抵達北海道！', tags: [], tips: '記得拿旅遊地圖', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 2, time: '14:00', name: '根室花丸 JR Tower', category: 'food', desc: '札幌必吃迴轉壽司，新鮮直送。', tags: ['必吃'], tips: '可以先抽號碼牌', bear: false, cost: 0, payer: 'Ash', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 3, time: '15:30', name: 'Hotel ONE\'S RESIDENCE', category: 'hotel', desc: '辦理入住，放下行李。', tags: [], tips: '', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 4, time: '16:30', name: '北海道神宮 & 圓山公園', category: 'spot', desc: '雪中的莊嚴神社，運氣好可見松鼠。', tags: ['必拍'], tips: '雪地路滑小心', bear: true, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 5, time: '19:00', name: '炸豬排 檍(Aoki)', category: 'food', desc: '酥脆多汁的厚切豬排。', tags: ['必吃'], tips: '沾鹽吃最好吃', bear: false, cost: 0, payer: '彥翰', splitBy: INITIAL_MEMBER_NAMES },
+                ]
+            },
+            {
+                id: 'day2', date: '2026-01-16', day: '週五', location: '小樽', weather: '大雪 -5°C', snow: '厚雪注意', bear: false,
+                spots: [
+                    { id: 6, time: '09:00', name: '住吉神社', category: 'spot', desc: '小樽鎮守之神，鳥居排列很美。', tags: ['必拍'], tips: '', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 7, time: '10:30', name: '小樽運河區', category: 'spot', desc: '浪漫懷舊的運河倉庫群。', tags: ['必拍', '必買'], tips: '北一硝子館必拍煤油燈', bear: false, cost: 0, payer: '森', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 8, time: '12:30', name: '小樽三角市場', category: 'food', desc: '新鮮海鮮丼飯，帝王蟹現撈。', tags: ['必吃'], tips: '瀧波食堂需排隊', bear: false, cost: 0, payer: 'Ash', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 9, time: '14:30', name: 'Un delice', category: 'food', desc: '美味的在地甜點店。', tags: ['必吃'], tips: '雙層乳酪蛋糕', bear: false, cost: 0, payer: '彥翰', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 10, time: '17:00', name: '天狗山纜車 & 觀景台', category: 'activity', desc: '北海道三大夜景之一。', tags: ['必拍'], tips: '摸長鼻天狗求運', bear: true, cost: 0, payer: '森', splitBy: INITIAL_MEMBER_NAMES }
+                ]
+            },
+            {
+                id: 'day3', date: '2026-01-17', day: '週六', location: '札幌', weather: '晴時多雲 -3°C', snow: '適合戶外', bear: false,
+                spots: [
+                    { id: 11, time: '10:00', name: '國營瀧野鈴蘭丘陵公園', category: 'activity', desc: '雪上活動樂園，輪胎溜滑梯超好玩。', tags: ['必玩'], tips: '要穿防水褲', bear: true, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 12, time: '14:00', name: '白色戀人公園', category: 'spot', desc: '童話般的歐式工廠參觀。', tags: ['必買', '必拍'], tips: '中庭有雪人裝飾', bear: false, cost: 0, payer: 'Ash', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 13, time: '18:30', name: 'Ramai Sapporo Chuo', category: 'food', desc: '濃郁辛香的湯咖哩名店。', tags: ['必吃'], tips: '可選辣度', bear: false, cost: 0, payer: '彥翰', splitBy: INITIAL_MEMBER_NAMES }
+                ]
+            },
+            {
+                id: 'day4', date: '2026-01-18', day: '週日', location: '旭川/美瑛', weather: '陰天 -8°C', snow: '極寒注意', bear: true,
+                spots: [
+                    { id: 14, time: '10:00', name: '旭山動物園', category: 'activity', desc: '冬季限定企鵝散步！', tags: ['必拍'], tips: '早點去卡位看企鵝', bear: false, cost: 0, payer: '森', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 15, time: '14:00', name: '白金青池', category: 'spot', desc: '結冰的藍色池塘與枯木。', tags: ['必拍'], tips: '晚上有點燈活動', bear: true, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 16, time: '15:30', name: '美瑛聖誕樹', category: 'spot', desc: '雪原中孤獨的一棵樹。', tags: ['必拍'], tips: '不能進入農田', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 17, time: '17:00', name: '森林精靈露台', category: 'shopping', desc: '浪漫的小木屋手工藝村。', tags: ['必買', '必拍'], tips: '夜景像童話世界', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES }
+                ]
+            },
+            {
+                id: 'day5', date: '2026-01-19', day: '週一', location: '札幌', weather: '晴天 -1°C', snow: '適合逛街', bear: false,
+                spots: [
+                    { id: 18, time: '10:30', name: '二條市場', category: 'shopping', desc: '感受札幌市民的廚房。', tags: [], tips: '試吃螃蟹', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 19, time: '12:00', name: 'Nigirimeshi', category: 'food', desc: '24小時營業的手作飯糰。', tags: ['必吃'], tips: '口味選擇多', bear: false, cost: 0, payer: 'Ash', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 20, time: '14:00', name: '狸小路商店街', category: 'shopping', desc: '藥妝、伴手禮一次買齊。', tags: ['必買'], tips: '記得帶護照退稅', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 21, time: '16:00', name: 'Aux Bacchanales', category: 'food', desc: '紅磚露台店享用下午茶。', tags: [], tips: '', bear: false, cost: 0, payer: '彥翰', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 22, time: '17:30', name: 'The Sakura Buffet', category: 'food', desc: '三大蟹吃到飽晚餐預約。', tags: ['必吃'], tips: '空腹來吃', bear: false, cost: 0, payer: '森', splitBy: INITIAL_MEMBER_NAMES }
+                ]
+            },
+            {
+                id: 'day6', date: '2026-01-20', day: '週二', location: '登別', weather: '小雪 -4°C', snow: '溫泉日', bear: true,
+                spots: [
+                    { id: 23, time: '10:00', name: '登別地獄谷', category: 'spot', desc: '煙霧繚繞的火山地形。', tags: ['必拍'], tips: '硫磺味重', bear: true, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 24, time: '13:00', name: '登別伊達時代村', category: 'activity', desc: '江戶時代主題樂園，看忍者秀。', tags: ['必玩'], tips: '看花魁遊行', bear: false, cost: 0, payer: 'Ash', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 25, time: '18:00', name: '第一滝本館 (建議)', category: 'hotel', desc: '晚餐Buffet與絕讚溫泉。', tags: ['必吃', '住宿'], tips: '面對地獄谷泡湯', bear: false, cost: 0, payer: '彥翰', splitBy: INITIAL_MEMBER_NAMES }
+                ]
+            },
+            {
+                id: 'day7', date: '2026-01-21', day: '週三', location: '返程', weather: '晴 -2°C', snow: '返程', bear: false,
+                spots: [
+                    { id: 26, time: '10:00', name: '新千歲機場', category: 'transport', desc: '最後採買與報到。', tags: ['必買'], tips: '國內線航廈超好逛', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES },
+                    { id: 27, time: '11:55', name: '起飛返台', category: 'transport', desc: 'Goodbye Hokkaido!', tags: [], tips: '', bear: false, cost: 0, payer: '鎮宇', splitBy: INITIAL_MEMBER_NAMES }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // [Config & Helpers]
+        // ==========================================
+        
+        // 這是預設的 Config 物件，手機版下載後請點擊「設定雲端」來填入
+        const USER_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBh0WQWq9xFd_qEb5TgH_TpCzCXIJmMZKY",
+            authDomain: "hokkaido-trip-2026-99530.firebaseapp.com",
+            projectId: "hokkaido-trip-2026-99530",
+            storageBucket: "hokkaido-trip-2026-99530.firebasestorage.app",
+            messagingSenderId: "112861389332",
+            appId: "1:112861389332:web:332e10232f26cfd3c1fd01"
+        };
+
+        const compressImage = (file) => {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 600; 
+                        const scaleSize = MAX_WIDTH / img.width;
+                        canvas.width = MAX_WIDTH;
+                        canvas.height = img.height * scaleSize;
+                        
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.7));
+                    };
+                };
+            });
+        };
+
+        // Haversine formula to calculate distance
+        const getDistanceFromLatLonInKm = (lat1, lon1, lat2, lon2) => {
+            const R = 6371; 
+            const dLat = deg2rad(lat2 - lat1);
+            const dLon = deg2rad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        };
+
+        const deg2rad = (deg) => deg * (Math.PI / 180);
+
+        // --- Storage & Sync Service ---
+        const storageService = {
+            type: 'local', // default
+            auth: null,
+            db: null,
+            appId: null, // Fallback ID for manual config
+            user: null,
+
+            async waitForFirebase() {
+                let retries = 0;
+                while (!window.firebaseModules && retries < 20) { 
+                    await new Promise(r => setTimeout(r, 100));
+                    retries++;
+                }
+                return !!window.firebaseModules;
+            },
+
+            async init() {
+                const modulesLoaded = await this.waitForFirebase();
+                if (!modulesLoaded) return 'local';
+
+                // Singleton pattern
+                if (this.type === 'firebase' && this.auth) {
+                    return 'firebase';
+                }
+
+                let configToUse = null;
+
+                // Priority 1: User pasted config in UI (LocalStorage)
+                const storedConfig = localStorage.getItem('custom_firebase_config');
+                if (storedConfig) {
+                    try {
+                        configToUse = JSON.parse(storedConfig);
+                        this.appId = 'hokkaido_trip_2026';
+                    } catch (e) { console.error("Invalid stored config", e); }
+                }
+
+                // Priority 2: User hardcoded config (in code)
+                if (!configToUse && USER_FIREBASE_CONFIG.apiKey) {
+                    configToUse = USER_FIREBASE_CONFIG;
+                    this.appId = 'hokkaido_trip_2026';
+                } 
+                
+                // Priority 3: Environment config (Preview)
+                if (!configToUse && typeof __firebase_config !== 'undefined') {
+                    try {
+                        configToUse = JSON.parse(__firebase_config);
+                        this.appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                    } catch(e) {}
+                }
+
+                if (configToUse) {
+                    try {
+                        const { initializeApp, getAuth, signInAnonymously, getFirestore, signInWithCustomToken, onAuthStateChanged } = window.firebaseModules;
+                        
+                        let app;
+                        try {
+                            app = initializeApp(configToUse);
+                        } catch(e) {
+                            try { app = initializeApp(configToUse, "HokkaidoApp"); } catch(e2) {}
+                        }
+                        
+                        if (app) {
+                            this.auth = getAuth(app);
+                            this.db = getFirestore(app);
+                            this.type = 'firebase';
+
+                            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                                await signInWithCustomToken(this.auth, __initial_auth_token);
+                            } else {
+                                await signInAnonymously(this.auth);
+                            }
+                            
+                            return new Promise(resolve => {
+                                onAuthStateChanged(this.auth, (u) => {
+                                    this.user = u;
+                                    resolve('firebase');
+                                });
+                            });
+                        }
+                    } catch (e) {
+                        console.warn("Firebase init failed", e);
+                        return 'local';
+                    }
+                }
+                
+                return 'local';
+            },
+
+            // Members Sync
+            subscribeMembers(callback, defaultMembers) {
+                if (this.type === 'firebase' && this.db) {
+                    const { doc, onSnapshot, setDoc } = window.firebaseModules;
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'members_main', 'list');
+                    return onSnapshot(ref, (snap) => {
+                        if (snap.exists()) {
+                            callback(snap.data().members || defaultMembers);
+                        } else {
+                            setDoc(ref, { members: defaultMembers });
+                            callback(defaultMembers);
+                        }
+                    });
+                } else {
+                    const saved = localStorage.getItem('hokkaido_members');
+                    callback(saved ? JSON.parse(saved) : defaultMembers);
+                    return () => {};
+                }
+            },
+
+            async saveMembers(newMembers) {
+                if (this.type === 'firebase' && this.db) {
+                    const { doc, setDoc } = window.firebaseModules;
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'members_main', 'list');
+                    await setDoc(ref, { members: newMembers }, { merge: true });
+                } else {
+                    localStorage.setItem('hokkaido_members', JSON.stringify(newMembers));
+                }
+            },
+
+            // Memories Sync
+            subscribeMemories(callback) {
+                if (this.type === 'firebase' && this.db) {
+                    const { collection, query, orderBy, onSnapshot } = window.firebaseModules;
+                    const col = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'memories');
+                    try {
+                        const q = query(col, orderBy('createdAt', 'desc'));
+                        return onSnapshot(q, (snap) => {
+                            const data = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                            callback(data);
+                        }, (err) => {
+                            onSnapshot(query(col), (snap) => {
+                                const data = snap.docs.map(d => ({id: d.id, ...d.data()}));
+                                data.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+                                callback(data);
+                            });
+                        });
+                    } catch (e) { console.error(e); }
+                } else {
+                    const loadLocal = () => {
+                        const saved = localStorage.getItem('hokkaido_memories');
+                        callback(saved ? JSON.parse(saved) : []);
+                    };
+                    loadLocal();
+                    return () => {};
+                }
+            },
+
+            async addMemory(memory) {
+                if (this.type === 'firebase' && this.db) {
+                    const { collection, addDoc, serverTimestamp } = window.firebaseModules;
+                    const col = collection(this.db, 'artifacts', this.appId, 'public', 'data', 'memories');
+                    await addDoc(col, { ...memory, createdAt: serverTimestamp(), userId: this.user?.uid });
+                } else {
+                    const saved = JSON.parse(localStorage.getItem('hokkaido_memories') || '[]');
+                    const newMemory = { ...memory, id: `local-${Date.now()}`, createdAt: { seconds: Date.now() / 1000 } };
+                    saved.unshift(newMemory);
+                    localStorage.setItem('hokkaido_memories', JSON.stringify(saved));
+                    return newMemory;
+                }
+            },
+
+            async deleteMemory(id) {
+                if (this.type === 'firebase' && this.db) {
+                    const { doc, deleteDoc } = window.firebaseModules;
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'memories', id);
+                    await deleteDoc(ref);
+                } else {
+                    const saved = JSON.parse(localStorage.getItem('hokkaido_memories') || '[]');
+                    const newSaved = saved.filter(m => m.id !== id);
+                    localStorage.setItem('hokkaido_memories', JSON.stringify(newSaved));
+                }
+            },
+
+            async updateMemory(id, desc) {
+                if (this.type === 'firebase' && this.db) {
+                    const { doc, updateDoc } = window.firebaseModules;
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'memories', id);
+                    await updateDoc(ref, { desc });
+                } else {
+                    const saved = JSON.parse(localStorage.getItem('hokkaido_memories') || '[]');
+                    const idx = saved.findIndex(m => m.id === id);
+                    if (idx !== -1) {
+                        saved[idx].desc = desc;
+                        localStorage.setItem('hokkaido_memories', JSON.stringify(saved));
+                    }
+                }
+            },
+
+            subscribeItinerary(callback, defaultItinerary) {
+                if (this.type === 'firebase' && this.db) {
+                    const { doc, onSnapshot, setDoc } = window.firebaseModules;
+                    // FIX: Changed path to ensure 6 segments (artifacts/appId/public/data/trips/main)
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'trips', 'main');
+                    
+                    return onSnapshot(ref, (snap) => {
+                        if (snap.exists()) {
+                            callback(snap.data().days);
+                        } else {
+                            setDoc(ref, { days: defaultItinerary });
+                            callback(defaultItinerary);
+                        }
+                    });
+                } else {
+                    const saved = localStorage.getItem('hokkaido_itinerary');
+                    callback(saved ? JSON.parse(saved) : defaultItinerary);
+                    return () => {};
+                }
+            },
+
+            async saveItinerary(newItinerary) {
+                if (this.type === 'firebase' && this.db) {
+                    const { doc, setDoc } = window.firebaseModules;
+                    // FIX: Changed path to ensure 6 segments
+                    const ref = doc(this.db, 'artifacts', this.appId, 'public', 'data', 'trips', 'main');
+                    // Use setDoc to overwrite fully
+                    await setDoc(ref, { days: newItinerary }, { merge: true });
+                } else {
+                    localStorage.setItem('hokkaido_itinerary', JSON.stringify(newItinerary));
+                }
+            }
+        };
+
+        // --- Components ---
+
+        const TransportModal = ({ isOpen, onClose }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 animate-fade-in" onClick={onClose}>
+                    <div className="bg-white w-full max-w-sm rounded-2xl overflow-hidden shadow-2xl relative" onClick={e => e.stopPropagation()}>
+                        <div className="bg-yellow-400 p-3 flex justify-between items-center text-yellow-900">
+                            <h3 className="font-bold"><i className="fa-solid fa-train mr-2"></i>交通速查</h3>
+                            <button onClick={onClose}><i className="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <div className="p-4 space-y-4">
+                            <div>
+                                <h4 className="text-sm font-bold text-gray-700 mb-2 flex items-center gap-1">
+                                    <span className="w-1 h-4 bg-green-500 rounded-full"></span>
+                                    中島公園站 (南北線)
+                                </h4>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <a href="https://transit.yahoo.co.jp/station/time/20348/" target="_blank" className="flex flex-col items-center bg-green-50 p-3 rounded-xl border border-green-100 hover:bg-green-100 transition-colors">
+                                        <i className="fa-solid fa-clock text-green-600 mb-1"></i>
+                                        <span className="text-xs font-bold text-green-700">Yahoo! 時刻表</span>
+                                    </a>
+                                    <a href="https://www.navitime.co.jp/diagram/depArrTimeList?node=00004386" target="_blank" className="flex flex-col items-center bg-green-50 p-3 rounded-xl border border-green-100 hover:bg-green-100 transition-colors">
+                                        <i className="fa-solid fa-stopwatch text-green-600 mb-1"></i>
+                                        <span className="text-xs font-bold text-green-700">NAVITIME 時刻</span>
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h4 className="text-sm font-bold text-gray-700 mb-2 flex items-center gap-1">
+                                    <span className="w-1 h-4 bg-blue-500 rounded-full"></span>
+                                    JR 札幌站 (轉乘/移動)
+                                </h4>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <a href="https://transit.yahoo.co.jp/station/time/20268/" target="_blank" className="flex items-center justify-center gap-2 bg-blue-50 p-3 rounded-xl border border-blue-100 hover:bg-blue-100 transition-colors text-blue-700 text-xs font-bold">
+                                        <i className="fa-regular fa-clock"></i> JR時刻表
+                                    </a>
+                                    <a href="https://www3.jrhokkaido.co.jp/webunkou/" target="_blank" className="flex items-center justify-center gap-2 bg-red-50 p-3 rounded-xl border border-red-100 hover:bg-red-100 transition-colors text-red-700 text-xs font-bold">
+                                        <i className="fa-solid fa-triangle-exclamation"></i> 運行狀況
+                                    </a>
+                                </div>
+                            </div>
+                            
+                             <div className="grid grid-cols-2 gap-2">
+                                <a href="https://www.city.sapporo.jp/st/subway/route_map/documents/rosenzu.pdf" target="_blank" className="flex items-center justify-center gap-1 bg-gray-100 py-3 rounded-xl text-gray-600 text-xs font-bold hover:bg-gray-200">
+                                    <i className="fa-solid fa-map"></i> 官方路線圖 (PDF)
+                                </a>
+                                <a href="https://www.city.sapporo.jp/st/chinese/index.html" target="_blank" className="flex items-center justify-center gap-1 bg-gray-100 py-3 rounded-xl text-gray-600 text-xs font-bold hover:bg-gray-200">
+                                    <i className="fa-solid fa-book-open"></i> 中文搭乘指南
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const MemberModal = ({ isOpen, onClose, members, setMembers, updateItineraryMembers }) => {
+            const [editingId, setEditingId] = useState(null);
+            const [tempName, setTempName] = useState('');
+            const [newMemberName, setNewMemberName] = useState('');
+
+            if (!isOpen) return null;
+
+            const handleStartEdit = (m) => {
+                setEditingId(m.id);
+                setTempName(m.name);
+            };
+
+            const handleSaveEdit = async (m) => {
+                if (tempName.trim() === '') return;
+                const oldName = m.name;
+                const newName = tempName.trim();
+                
+                // Update local members state
+                const updatedMembers = members.map(mem => mem.id === m.id ? { ...mem, name: newName } : mem);
+                setMembers(updatedMembers);
+                
+                // Update itinerary
+                updateItineraryMembers(oldName, newName);
+                
+                // Save to storage
+                await storageService.saveMembers(updatedMembers);
+                setEditingId(null);
+            };
+
+            const handleAdd = async () => {
+                if (newMemberName.trim() === '') return;
+                const newMember = {
+                    id: `m-${Date.now()}`,
+                    name: newMemberName.trim(),
+                    color: '#A0AEC0' // Default gray
+                };
+                const updatedMembers = [...members, newMember];
+                setMembers(updatedMembers);
+                await storageService.saveMembers(updatedMembers);
+                setNewMemberName('');
+            };
+
+            const handleDelete = async (id) => {
+                if (confirm('確定要移除這位旅伴嗎？')) {
+                    const updatedMembers = members.filter(m => m.id !== id);
+                    setMembers(updatedMembers);
+                    await storageService.saveMembers(updatedMembers);
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-6 animate-fade-in" onClick={onClose}>
+                    <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <h3 className="text-xl font-bold text-gray-800 mb-4">旅伴管理</h3>
+                        
+                        <div className="space-y-3 mb-6 max-h-60 overflow-y-auto">
+                            {members.map(m => (
+                                <div key={m.id} className="flex items-center gap-2">
+                                    <div className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-xs font-bold" style={{backgroundColor: m.color}}>
+                                        {m.name[0]}
+                                    </div>
+                                    {editingId === m.id ? (
+                                        <div className="flex-1 flex gap-2">
+                                            <input 
+                                                value={tempName} 
+                                                onChange={e => setTempName(e.target.value)}
+                                                className="flex-1 min-w-0 bg-gray-100 rounded px-2 py-1 text-sm outline-none"
+                                            />
+                                            <button onClick={() => handleSaveEdit(m)} className="text-green-500 flex-shrink-0"><i className="fa-solid fa-check"></i></button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex-1 flex justify-between items-center">
+                                            <span className="font-bold text-gray-700">{m.name}</span>
+                                            <div className="flex gap-3 text-gray-400">
+                                                <button onClick={() => handleStartEdit(m)}><i className="fa-solid fa-pen"></i></button>
+                                                <button onClick={() => handleDelete(m.id)} className="hover:text-red-500"><i className="fa-solid fa-trash"></i></button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="flex gap-2 items-center">
+                            <input 
+                                value={newMemberName}
+                                onChange={e => setNewMemberName(e.target.value)}
+                                placeholder="新旅伴名字"
+                                className="flex-1 min-w-0 bg-gray-100 rounded-xl px-3 py-2 text-sm outline-none"
+                            />
+                            <button onClick={handleAdd} className="bg-fuji text-white px-4 py-2 rounded-xl font-bold text-sm flex-shrink-0 whitespace-nowrap">新增</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SettingsModal = ({ isOpen, onClose, onSave }) => {
+            const [configJson, setConfigJson] = useState('');
+
+            useEffect(() => {
+                const saved = localStorage.getItem('custom_firebase_config');
+                if (saved) setConfigJson(saved);
+            }, [isOpen]);
+
+            const handleSave = () => {
+                try {
+                    let cleanJson = configJson.trim();
+                    if (cleanJson.indexOf('=') > -1) {
+                        cleanJson = cleanJson.substring(cleanJson.indexOf('=') + 1).trim();
+                    }
+                    if (cleanJson.endsWith(';')) {
+                        cleanJson = cleanJson.slice(0, -1).trim();
+                    }
+                    cleanJson = cleanJson.replace(/([{,]\s*)([a-zA-Z0-9_]+?)\s*:/g, '$1"$2":');
+                    cleanJson = cleanJson.replace(/:\s*'([^']+)'/g, ': "$1"');
+                    cleanJson = cleanJson.replace(/,(\s*})/g, '$1');
+
+                    const parsed = JSON.parse(cleanJson); 
+                    localStorage.setItem('custom_firebase_config', JSON.stringify(parsed));
+                    onSave();
+                    onClose();
+                    alert("設定已儲存，App 將重新整理以連線至雲端");
+                    window.location.reload();
+                } catch (e) {
+                    console.error("Config parse error", e);
+                    alert("設定格式無法解析，請確認複製的內容是否完整 (需包含大括號 {})。");
+                }
+            };
+
+            const handleClear = () => {
+                if(confirm("確定要清除設定並回到單機模式嗎？")) {
+                    localStorage.removeItem('custom_firebase_config');
+                    onClose();
+                    window.location.reload();
+                }
+            };
+
+            if (!isOpen) return null;
+
+            return (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-6 animate-fade-in">
+                    <div className="bg-white w-full max-w-sm rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+                         <div className="absolute top-0 left-0 right-0 h-2 bg-fuji"></div>
+                        <h3 className="text-xl font-bold text-gray-800 mb-2 mt-2">設定雲端同步</h3>
+                        <p className="text-xs text-gray-500 mb-4 leading-relaxed">
+                            若要與朋友共享行程與照片，請建立一個 Google Firebase 專案，並將 <strong>firebaseConfig</strong> 貼在下方。
+                        </p>
+                        
+                        <textarea 
+                            className="w-full h-32 bg-gray-100 rounded-xl p-3 text-[10px] font-mono text-gray-600 mb-4 focus:outline-none focus:ring-2 focus:ring-fuji border border-transparent focus:border-transparent transition-all"
+                            placeholder='範例: { "apiKey": "AIza...", "authDomain": "...", ... }'
+                            value={configJson}
+                            onChange={(e) => setConfigJson(e.target.value)}
+                        ></textarea>
+
+                        <div className="flex gap-2 mb-3">
+                            <button onClick={handleSave} className="flex-1 bg-fuji text-white py-3 rounded-xl font-bold shadow-md active:scale-95 transition-transform flex items-center justify-center gap-2">
+                                <i className="fa-solid fa-cloud-arrow-up"></i> 儲存並連線
+                            </button>
+                            <button onClick={onClose} className="w-20 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold active:scale-95 transition-transform">
+                                取消
+                            </button>
+                        </div>
+                        
+                        <div className="border-t border-gray-100 pt-3 mt-2 text-center">
+                             <button onClick={handleClear} className="text-red-400 text-xs py-1 px-3 rounded hover:bg-red-50 transition-colors">
+                                <i className="fa-solid fa-triangle-exclamation mr-1"></i> 回復單機模式 (清除設定)
+                             </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const BearMapModal = ({ isOpen, onClose }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 animate-fade-in">
+                    <div className="bg-white w-full h-[80vh] rounded-2xl overflow-hidden flex flex-col relative shadow-2xl">
+                        <div className="p-3 bg-fuji text-white flex justify-between items-center">
+                            <span className="font-bold">熊出沒地圖 (Sapporo)</span>
+                            <button onClick={onClose} className="w-8 h-8 rounded-full bg-white/20 text-white"><i className="fa-solid fa-times"></i></button>
+                        </div>
+                        <div className="flex-1 bg-gray-100 relative">
+                            <iframe src="https://fukazawa-lab.github.io/japan-bear-map/sapporo.html" className="w-full h-full border-0" title="Bear Map"></iframe>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SpotCard = ({ spot, allDays, members, onUpdate, onDelete, onMove, onMoveToDay, isFirst, isLast, onDragStart, onDragEnd, onDragOver, onDrop }) => {
+            const [expanded, setExpanded] = useState(false);
+            const [isEditing, setIsEditing] = useState(false);
+            const [backupSpot, setBackupSpot] = useState(null);
+
+            // Safe members array to prevent crash if members prop is undefined
+            const safeMembers = members || [];
+
+            useEffect(() => {
+                if (spot.name === '新景點' || spot.name === '') {
+                    setExpanded(true);
+                    setIsEditing(true);
+                    setBackupSpot({...spot});
+                }
+            }, []);
+
+            const startEditing = (e) => {
+                e.stopPropagation();
+                setBackupSpot({...spot});
+                setIsEditing(true);
+            };
+
+            const cancelEditing = (e) => {
+                e.stopPropagation();
+                if (backupSpot) {
+                    onUpdate(backupSpot);
+                }
+                setIsEditing(false);
+            };
+
+            const saveEditing = (e) => {
+                e.stopPropagation();
+                setIsEditing(false);
+            };
+
+            const toggleExpand = () => {
+                if (isEditing) return;
+                setExpanded(!expanded);
+            }
+
+            const cat = CATEGORIES[spot.category] || CATEGORIES.spot;
+
+            return (
+                <div 
+                    className="relative mb-4 last:mb-20"
+                    draggable={!isEditing}
+                    onDragStart={(e) => onDragStart(e, spot.id)}
+                    onDragEnd={onDragEnd}
+                    onDragOver={onDragOver}
+                    onDrop={(e) => onDrop(e, spot.id)}
+                >
+                    <div className="absolute left-4 top-10 bottom-[-20px] w-0.5 bg-gray-200 z-0"></div>
+                    <div className="relative z-10 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden transition-all duration-300">
+                        <div className="p-4 flex gap-3 cursor-pointer select-none" onClick={toggleExpand}>
+                            <div className="flex flex-col items-center gap-1 min-w-[50px]">
+                                {isEditing ? (
+                                    <input 
+                                        type="time" 
+                                        value={spot.time}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => onUpdate({...spot, time: e.target.value})}
+                                        className="text-xs bg-gray-100 rounded px-1 w-full text-center"
+                                    />
+                                ) : (
+                                    <span className="text-sm font-bold text-gray-400 font-mono">{spot.time}</span>
+                                )}
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center ${cat.color}`}>
+                                    <i className={`fa-solid ${cat.icon} text-xs`}></i>
+                                </div>
+                            </div>
+                            
+                            <div className="flex-1 min-w-0">
+                                <div className="flex justify-between items-start">
+                                    {isEditing ? (
+                                        <input 
+                                            type="text" 
+                                            value={spot.name} 
+                                            placeholder="景點名稱"
+                                            onClick={(e) => e.stopPropagation()}
+                                            onChange={(e) => onUpdate({...spot, name: e.target.value})}
+                                            className="font-bold text-gray-800 text-lg leading-tight w-full bg-gray-100 rounded px-2 mb-1"
+                                        />
+                                    ) : (
+                                        <h3 className="font-bold text-gray-800 text-lg leading-tight truncate">{spot.name || '新景點'}</h3>
+                                    )}
+                                    {spot.bear && <i className="fa-solid fa-paw text-red-400 text-xs ml-1 flex-shrink-0"></i>}
+                                </div>
+                                {isEditing ? (
+                                    <textarea 
+                                        value={spot.desc}
+                                        placeholder="簡短描述"
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => onUpdate({...spot, desc: e.target.value})}
+                                        className="text-gray-500 text-sm mt-1 w-full bg-gray-100 rounded px-2 py-1"
+                                        rows="2"
+                                    />
+                                ) : (
+                                    <p className="text-gray-500 text-sm mt-1 line-clamp-1">{spot.desc || '暫無描述'}</p>
+                                )}
+                                
+                                <div className="flex flex-wrap gap-1 mt-2">
+                                    {spot.tags.map(tag => {
+                                        let color = "bg-gray-100 text-gray-500";
+                                        if (tag === '必吃') color = "bg-orange-100 text-orange-500";
+                                        if (tag === '必買') color = "bg-red-100 text-red-500";
+                                        if (tag === '必拍') color = "bg-blue-100 text-blue-500";
+                                        return <span key={tag} className={`text-[10px] px-2 py-0.5 rounded-full ${color}`}>{tag}</span>
+                                    })}
+                                    {spot.cost > 0 && <span className="text-[10px] px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-600">¥{spot.cost.toLocaleString()}</span>}
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col justify-between items-end pl-2">
+                                <i className={`fa-solid fa-chevron-down text-gray-300 transition-transform ${expanded ? 'rotate-180' : ''}`}></i>
+                                <div className="text-gray-300 text-xs mt-2"><i className="fa-solid fa-grip-lines"></i></div>
+                            </div>
+                        </div>
+
+                        {expanded && (
+                            <div className="bg-gray-50 p-4 border-t border-gray-100 space-y-4">
+                                <div className="flex flex-col gap-3 mb-2">
+                                    <div className="flex justify-between items-center">
+                                        <div className="flex gap-2">
+                                            {isEditing ? (
+                                                <>
+                                                    <button onClick={saveEditing} className="px-3 py-1.5 rounded-full text-xs font-bold bg-fuji text-white shadow-md active:scale-95 transition-transform">
+                                                        <i className="fa-solid fa-check mr-1"></i>完成
+                                                    </button>
+                                                    <button onClick={cancelEditing} className="px-3 py-1.5 rounded-full text-xs font-bold bg-gray-100 text-gray-500 border border-gray-200 active:scale-95 transition-transform">
+                                                        <i className="fa-solid fa-xmark mr-1"></i>取消
+                                                    </button>
+                                                </>
+                                            ) : (
+                                                <button onClick={startEditing} className="px-3 py-1.5 rounded-full text-xs font-bold bg-white text-gray-500 border border-gray-200 active:bg-gray-50 transition-colors">
+                                                    <i className="fa-solid fa-pen mr-1"></i>編輯
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div className="flex gap-2">
+                                            {!isEditing && (
+                                                <>
+                                                    {!isFirst && <button onClick={(e) => { e.stopPropagation(); onMove('up'); }} className="w-8 h-8 rounded-full bg-white shadow text-gray-400 hover:text-fuji"><i className="fa-solid fa-arrow-up"></i></button>}
+                                                    {!isLast && <button onClick={(e) => { e.stopPropagation(); onMove('down'); }} className="w-8 h-8 rounded-full bg-white shadow text-gray-400 hover:text-fuji"><i className="fa-solid fa-arrow-down"></i></button>}
+                                                    <button onClick={(e) => { e.stopPropagation(); onDelete(); }} className="w-8 h-8 rounded-full bg-white shadow text-gray-400 hover:text-red-500"><i className="fa-solid fa-trash"></i></button>
+                                                </>
+                                            )}
+                                            <button onClick={(e) => { e.stopPropagation(); setExpanded(false); }} className="w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center hover:bg-gray-300 transition-colors">
+                                                 <i className="fa-solid fa-chevron-up"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    
+                                    {isEditing && (
+                                        <div className="flex items-center gap-2 bg-white p-2 rounded-lg border border-gray-200">
+                                            <span className="text-xs text-gray-400 whitespace-nowrap">移動至：</span>
+                                            <select 
+                                                className="w-full text-xs bg-gray-50 p-1 rounded outline-none"
+                                                onChange={(e) => onMoveToDay(e.target.value)}
+                                                value=""
+                                            >
+                                                <option value="" disabled>選擇日期...</option>
+                                                {allDays.map((d, i) => (
+                                                    <option key={d.id} value={i}>{d.date.slice(5)} {d.day}</option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    )}
+                                </div>
+
+                                {isEditing && (
+                                    <div className="flex gap-2 overflow-x-auto pb-2 hide-scroll">
+                                        {Object.entries(CATEGORIES).map(([key, val]) => (
+                                            <button 
+                                                key={key} 
+                                                onClick={() => onUpdate({...spot, category: key})}
+                                                className={`flex-shrink-0 px-3 py-1 rounded-full text-xs flex items-center gap-1 ${spot.category === key ? val.color : 'bg-white text-gray-400 border'}`}
+                                            >
+                                                <i className={`fa-solid ${val.icon}`}></i> {val.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <a href={`https://www.google.com/maps/search/?api=1&query=${spot.name}`} target="_blank" className="flex items-center justify-center gap-2 w-full py-2 bg-blue-50 text-blue-600 rounded-xl font-bold text-sm hover:bg-blue-100">
+                                    <i className="fa-solid fa-location-arrow"></i> 導航去這裡
+                                </a>
+
+                                <div className="space-y-2">
+                                    <div className="bg-white p-3 rounded-xl border border-gray-100">
+                                        <div className="text-xs text-gray-400 mb-1 font-bold">小撇步</div>
+                                        {isEditing ? (
+                                             <textarea 
+                                                value={spot.tips}
+                                                onChange={(e) => onUpdate({...spot, tips: e.target.value})}
+                                                className="w-full text-sm bg-gray-50 rounded p-1"
+                                                rows="3"
+                                            />
+                                        ) : (
+                                            <div className="text-sm text-gray-600">{spot.tips || '無特別提示'}</div>
+                                        )}
+                                    </div>
+                                    
+                                    <div className="bg-white p-3 rounded-xl border border-gray-100">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <div className="text-xs text-gray-400 font-bold">記帳 (JPY)</div>
+                                            <i className="fa-solid fa-yen-sign text-gray-300"></i>
+                                        </div>
+                                        <div className="flex gap-2 items-center mb-3">
+                                            <select 
+                                                value={spot.payer || (safeMembers[0] ? safeMembers[0].name : '')} 
+                                                onChange={(e) => onUpdate({...spot, payer: e.target.value})}
+                                                className="bg-gray-100 rounded-lg text-sm px-2 py-2 outline-none"
+                                            >
+                                                {safeMembers.map(m => <option key={m.id} value={m.name}>{m.name}</option>)}
+                                            </select>
+                                            <span className="text-xs text-gray-400 whitespace-nowrap">付了</span>
+                                            <div className="flex-1 bg-gray-100 rounded-lg px-2 flex items-center">
+                                                 <input 
+                                                    type="number" 
+                                                    value={spot.cost}
+                                                    onChange={(e) => onUpdate({...spot, cost: Number(e.target.value)})}
+                                                    className="w-full bg-transparent text-sm py-2 outline-none text-right font-mono" 
+                                                    placeholder="0"
+                                                />
+                                            </div>
+                                        </div>
+                                        <div className="text-xs text-gray-400 flex flex-wrap gap-2">
+                                            <span className="w-full mb-1">分攤:</span>
+                                            {safeMembers.map(m => {
+                                                const isChecked = spot.splitBy && spot.splitBy.includes(m.name);
+                                                return (
+                                                    <label key={m.id} className="inline-flex items-center px-2 py-1 bg-gray-50 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-100">
+                                                        <input 
+                                                            type="checkbox" 
+                                                            checked={!!isChecked} 
+                                                            onChange={(e) => {
+                                                                const currentSplit = spot.splitBy || safeMembers.map(mem => mem.name);
+                                                                const newSplit = e.target.checked 
+                                                                    ? [...currentSplit, m.name]
+                                                                    : currentSplit.filter(p => p !== m.name);
+                                                                onUpdate({...spot, splitBy: newSplit});
+                                                            }}
+                                                            className="mr-1.5 w-4 h-4 rounded text-fuji focus:ring-fuji"
+                                                            style={{accentColor: m.color}} 
+                                                        />
+                                                        <span style={{color: isChecked ? m.color : '#a0aec0', fontWeight: 'bold'}}>{m.name}</span>
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const ItineraryTab = ({ itinerary, setItinerary, onSave, members }) => {
+            const [selectedDateIndex, setSelectedDateIndex] = useState(0);
+            const [showBearMap, setShowBearMap] = useState(false);
+            const [showTransport, setShowTransport] = useState(false);
+            const [draggedItemId, setDraggedItemId] = useState(null);
+            
+            const currentDay = itinerary[selectedDateIndex];
+
+            // Helper to update state and save to cloud
+            const updateAndSave = (newItinerary) => {
+                setItinerary(newItinerary);
+                onSave(newItinerary);
+            };
+
+            const updateSpot = (updatedSpot) => {
+                const newItinerary = [...itinerary];
+                const daySpots = newItinerary[selectedDateIndex].spots;
+                const spotIndex = daySpots.findIndex(s => s.id === updatedSpot.id);
+                daySpots[spotIndex] = updatedSpot;
+                updateAndSave(newItinerary);
+            };
+
+            const updateLocation = (newLocation) => {
+                const newItinerary = [...itinerary];
+                newItinerary[selectedDateIndex].location = newLocation;
+                updateAndSave(newItinerary);
+            };
+
+            const deleteSpot = (spotId) => {
+                if(!confirm("確定要刪除這個行程嗎？")) return;
+                const newItinerary = [...itinerary];
+                newItinerary[selectedDateIndex].spots = newItinerary[selectedDateIndex].spots.filter(s => s.id !== spotId);
+                updateAndSave(newItinerary);
+            };
+
+            const moveSpot = (spotIndex, direction) => {
+                const newItinerary = [...itinerary];
+                const spots = newItinerary[selectedDateIndex].spots;
+                const targetIndex = direction === 'up' ? spotIndex - 1 : spotIndex + 1;
+                
+                if (targetIndex >= 0 && targetIndex < spots.length) {
+                    [spots[spotIndex], spots[targetIndex]] = [spots[targetIndex], spots[spotIndex]];
+                    updateAndSave(newItinerary);
+                }
+            };
+
+            const moveToDay = (spotId, targetDayIndex) => {
+                const newItinerary = [...itinerary];
+                let sourceDayIndex = selectedDateIndex;
+                let sourceSpots = newItinerary[sourceDayIndex].spots;
+                let spotIndex = sourceSpots.findIndex(s => s.id === spotId);
+                
+                if (spotIndex === -1) {
+                    newItinerary.some((day, dIdx) => {
+                        const idx = day.spots.findIndex(s => s.id === spotId);
+                        if (idx > -1) {
+                            sourceDayIndex = dIdx;
+                            sourceSpots = day.spots;
+                            spotIndex = idx;
+                            return true;
+                        }
+                        return false;
+                    });
+                }
+
+                if (spotIndex > -1) {
+                    const [spotToMove] = sourceSpots.splice(spotIndex, 1);
+                    newItinerary[targetDayIndex].spots.push(spotToMove);
+                    updateAndSave(newItinerary);
+                }
+            };
+
+            const addSpot = () => {
+                const newItinerary = [...itinerary];
+                const newSpot = {
+                    id: Date.now(),
+                    time: '12:00',
+                    name: '',
+                    category: 'spot',
+                    desc: '',
+                    tags: [],
+                    tips: '',
+                    bear: false,
+                    cost: 0,
+                    payer: members[0]?.name || 'Someone',
+                    splitBy: members.map(m => m.name),
+                };
+                newItinerary[selectedDateIndex].spots.push(newSpot);
+                updateAndSave(newItinerary);
+            };
+
+            // Drag and Drop Handlers
+            const onDragStart = (e, id) => {
+                setDraggedItemId(id);
+                e.dataTransfer.setData('text/plain', id); 
+                e.dataTransfer.effectAllowed = 'move';
+                e.target.style.opacity = '0.5';
+                e.target.classList.add('dragging');
+            };
+
+            const onDragEnd = (e) => {
+                e.target.style.opacity = '1';
+                e.target.classList.remove('dragging');
+                setDraggedItemId(null);
+                document.querySelectorAll('.tab-drag-over').forEach(el => el.classList.remove('tab-drag-over'));
+            };
+
+            const onDragOver = (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            };
+
+            const onTabDragOver = (e) => {
+                e.preventDefault();
+                e.currentTarget.classList.add('tab-drag-over');
+            };
+
+            const onTabDragLeave = (e) => {
+                e.currentTarget.classList.remove('tab-drag-over');
+            };
+
+            const onTabDrop = (e, dayIndex) => {
+                e.preventDefault();
+                e.currentTarget.classList.remove('tab-drag-over');
+                if (draggedItemId && dayIndex !== selectedDateIndex) {
+                    moveToDay(draggedItemId, dayIndex);
+                }
+            };
+
+            const onDrop = (e, targetId) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (draggedItemId === targetId) return;
+
+                const newItinerary = [...itinerary];
+                const spots = newItinerary[selectedDateIndex].spots;
+                const sourceIndex = spots.findIndex(s => s.id === draggedItemId);
+                const targetIndex = spots.findIndex(s => s.id === targetId);
+
+                if (sourceIndex > -1 && targetIndex > -1) {
+                    const [removed] = spots.splice(sourceIndex, 1);
+                    spots.splice(targetIndex, 0, removed);
+                    updateAndSave(newItinerary);
+                }
+            };
+
+            return (
+                <div className="pb-24 pt-40 px-4 h-full overflow-y-auto hide-scroll bg-snow">
+                    <BearMapModal isOpen={showBearMap} onClose={() => setShowBearMap(false)} />
+                    <TransportModal isOpen={showTransport} onClose={() => setShowTransport(false)} />
+
+                    <div className="flex gap-2 overflow-x-auto hide-scroll mb-6 pb-2 sticky top-0 z-30 bg-snow py-2 -mx-4 px-4 shadow-sm border-b border-gray-100/50">
+                        {itinerary.map((day, idx) => (
+                            <button 
+                                key={idx}
+                                onClick={() => setSelectedDateIndex(idx)}
+                                onDragOver={onTabDragOver}
+                                onDragLeave={onTabDragLeave}
+                                onDrop={(e) => onTabDrop(e, idx)}
+                                className={`flex flex-col items-center justify-center min-w-[60px] h-14 rounded-2xl transition-all duration-200 border-2 ${selectedDateIndex === idx ? 'bg-fuji border-fuji text-white shadow-lg scale-105' : 'bg-white border-transparent text-gray-400'}`}
+                            >
+                                <span className="text-[10px] font-bold pointer-events-none">{day.date.slice(5)}</span>
+                                <span className="text-base font-bold pointer-events-none">{day.day}</span>
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="bg-white rounded-3xl p-6 mb-6 shadow-sm flex flex-col items-center text-center relative overflow-hidden group">
+                         <div className="absolute top-0 left-0 w-full h-2 bg-fuji"></div>
+                         
+                         <div className="relative w-full flex justify-center mb-1">
+                             <input 
+                                value={currentDay.location || '北海道'} 
+                                onChange={(e) => updateLocation(e.target.value)}
+                                className="text-2xl font-bold text-gray-800 text-center bg-transparent border-b border-transparent hover:border-gray-200 focus:border-fuji outline-none w-full"
+                                placeholder="輸入地點"
+                             />
+                             <i className="fa-solid fa-pen text-gray-200 absolute right-0 top-2 text-xs pointer-events-none group-hover:text-gray-300"></i>
+                         </div>
+
+                         <div className="flex gap-4 text-sm text-gray-500 mt-2">
+                            <span className="flex items-center gap-1"><i className="fa-solid fa-temperature-half"></i> {currentDay.weather}</span>
+                            <span className="flex items-center gap-1"><i className="fa-regular fa-snowflake"></i> {currentDay.snow}</span>
+                         </div>
+                         <div className="mt-4 flex gap-2 text-xs flex-wrap justify-center">
+                            <button onClick={() => setShowTransport(true)} className="bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full border border-yellow-500 flex items-center gap-1 hover:bg-yellow-300">
+                                <i className="fa-solid fa-train"></i> 交通速查
+                            </button>
+                             <button onClick={() => setShowBearMap(true)} className="bg-red-50 text-red-600 px-3 py-1 rounded-full border border-red-100 flex items-center gap-1 hover:bg-red-100">
+                                 <i className="fa-solid fa-map"></i> 熊出沒地圖
+                             </button>
+                         </div>
+                    </div>
+
+                    <div>
+                        {currentDay.spots.map((spot, idx) => (
+                            <SpotCard 
+                                key={spot.id} 
+                                spot={spot} 
+                                allDays={itinerary}
+                                members={members}
+                                onUpdate={updateSpot} 
+                                onDelete={() => deleteSpot(spot.id)}
+                                onMove={(dir) => moveSpot(idx, dir)}
+                                onMoveToDay={(targetIdx) => moveToDay(spot.id, targetIdx)}
+                                isFirst={idx === 0}
+                                isLast={idx === currentDay.spots.length - 1}
+                                onDragStart={onDragStart}
+                                onDragEnd={onDragEnd}
+                                onDragOver={onDragOver}
+                                onDrop={onDrop}
+                            />
+                        ))}
+                        
+                        <button onClick={addSpot} className="w-full py-3 border-2 border-dashed border-gray-300 rounded-2xl text-gray-400 font-bold hover:border-fuji hover:text-fuji transition-colors mb-20 active:bg-gray-50">
+                            <i className="fa-solid fa-plus mr-2"></i> 新增行程
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const ExpenseTab = ({ itinerary, members }) => {
+            const [rate, setRate] = useState(0.22);
+
+            const calculations = useMemo(() => {
+                let totalSpent = 0;
+                let paidBy = {};
+                let shareOf = {};
+                
+                // Initialize based on dynamic members
+                members.forEach(m => {
+                    paidBy[m.name] = 0;
+                    shareOf[m.name] = 0;
+                });
+
+                itinerary.forEach(day => {
+                    day.spots.forEach(spot => {
+                        if (spot.cost > 0) {
+                            totalSpent += spot.cost;
+                            // Ensure payer exists in current members, else add to unknown?
+                            // For simplicity, we just use the name string.
+                            if (!paidBy[spot.payer]) paidBy[spot.payer] = 0;
+                            paidBy[spot.payer] += spot.cost;
+                            
+                            const splitMembers = spot.splitBy && spot.splitBy.length > 0 ? spot.splitBy : members.map(m => m.name);
+                            const share = spot.cost / splitMembers.length;
+                            
+                            splitMembers.forEach(memberName => {
+                                if (!shareOf[memberName]) shareOf[memberName] = 0;
+                                shareOf[memberName] += share;
+                            });
+                        }
+                    });
+                });
+
+                // Calculate balances for current members
+                const balances = members.map(m => ({
+                    name: m.name,
+                    color: m.color,
+                    paid: paidBy[m.name] || 0,
+                    share: shareOf[m.name] || 0,
+                    net: (paidBy[m.name] || 0) - (shareOf[m.name] || 0)
+                })).sort((a, b) => a.net - b.net); 
+
+                const transactions = [];
+                let debtors = balances.filter(b => b.net < -1).map(b => ({...b, net: Math.abs(b.net)}));
+                let creditors = balances.filter(b => b.net > 1);
+                
+                let i = 0, j = 0;
+                while (i < debtors.length && j < creditors.length) {
+                    let amount = Math.min(debtors[i].net, creditors[j].net);
+                    if (amount > 0) {
+                        transactions.push({
+                            from: debtors[i].name,
+                            to: creditors[j].name,
+                            amount: amount
+                        });
+                    }
+                    debtors[i].net -= amount;
+                    creditors[j].net -= amount;
+                    if (debtors[i].net < 1) i++;
+                    if (creditors[j].net < 1) j++;
+                }
+
+                return { totalSpent, balances, transactions };
+            }, [itinerary, members]);
+
+            return (
+                <div className="pb-24 pt-40 px-4 h-full overflow-y-auto bg-snow">
+                    <div className="flex justify-between items-end mb-6">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-800">旅費計算</h2>
+                            <p className="text-gray-400 text-sm mt-1">目前總支出</p>
+                        </div>
+                        <div className="text-right">
+                            <div className="text-3xl font-bold text-fuji">¥{calculations.totalSpent.toLocaleString()}</div>
+                            <div className="text-xs text-gray-400">≈ NT$ {(calculations.totalSpent * rate).toLocaleString()}</div>
+                        </div>
+                    </div>
+
+                    <div className="bg-white p-4 rounded-2xl shadow-sm mb-6">
+                         <div className="flex justify-between items-center mb-4">
+                            <span className="font-bold text-gray-600">匯率設定</span>
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-gray-400">JPY to TWD</span>
+                                <input 
+                                    type="number" 
+                                    value={rate} 
+                                    onChange={(e) => setRate(e.target.value)} 
+                                    step="0.001"
+                                    className="w-20 bg-gray-100 rounded px-2 py-1 text-right font-mono"
+                                />
+                            </div>
+                         </div>
+                    </div>
+
+                    <div className="space-y-4 mb-8">
+                        <h3 className="font-bold text-gray-800 ml-1">個人收支狀況 (JPY)</h3>
+                        {calculations.balances.map(b => (
+                            <div key={b.name} className="bg-white p-4 rounded-2xl shadow-sm flex justify-between items-center">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm" style={{backgroundColor: b.color}}>
+                                        {b.name[0]}
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold">{b.name}</span>
+                                        <span className="text-xs text-gray-400">代墊 ¥{b.paid.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                                <div className={`font-mono font-bold ${b.net >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+                                    {b.net >= 0 ? '+' : ''}{Math.round(b.net).toLocaleString()}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div>
+                        <h3 className="font-bold text-gray-800 ml-1 mb-3">結算建議 (換算台幣)</h3>
+                        {calculations.transactions.length === 0 ? (
+                            <div className="text-center text-gray-400 py-4">目前收支平衡</div>
+                        ) : (
+                            calculations.transactions.map((t, idx) => (
+                                <div key={idx} className="bg-fuji/10 p-4 rounded-xl mb-2 flex items-center justify-between border border-fuji/20">
+                                    <div className="flex items-center gap-2">
+                                        <span className="font-bold text-gray-700">{t.from}</span>
+                                        <i className="fa-solid fa-arrow-right text-fuji text-xs"></i>
+                                        <span className="font-bold text-gray-700">{t.to}</span>
+                                    </div>
+                                    <div className="text-right">
+                                        <div className="font-bold text-fuji">
+                                            NT${Math.round(t.amount * rate).toLocaleString()}
+                                        </div>
+                                        <div className="text-[10px] text-gray-400">
+                                            (¥{Math.round(t.amount).toLocaleString()})
+                                        </div>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const HotTab = () => {
+            const [userLoc, setUserLoc] = useState(null);
+            const [permissionStatus, setPermissionStatus] = useState(Notification.permission);
+            const [sortedSpots, setSortedSpots] = useState(HOT_SPOTS_DATA);
+
+            // Group spots by Area
+            const groupedSpots = useMemo(() => {
+                const groups = {};
+                sortedSpots.forEach(spot => {
+                    if (!groups[spot.area]) groups[spot.area] = [];
+                    groups[spot.area].push(spot);
+                });
+                return groups;
+            }, [sortedSpots]);
+
+            const enableNotifications = () => {
+                Notification.requestPermission().then(permission => {
+                    setPermissionStatus(permission);
+                    if (permission === 'granted') {
+                        startWatchingLocation();
+                    }
+                });
+            };
+
+            const startWatchingLocation = () => {
+                if ("geolocation" in navigator) {
+                    navigator.geolocation.watchPosition((position) => {
+                        const { latitude, longitude } = position.coords;
+                        setUserLoc({ lat: latitude, lng: longitude });
+                        
+                        // Sort spots by distance
+                        const spotsWithDist = HOT_SPOTS_DATA.map(spot => {
+                            const dist = getDistanceFromLatLonInKm(latitude, longitude, spot.lat, spot.lng);
+                            return { ...spot, dist };
+                        });
+                        
+                        spotsWithDist.sort((a, b) => a.dist - b.dist);
+                        setSortedSpots(spotsWithDist);
+
+                        // Check for proximity (e.g., < 0.5 km)
+                        if (Notification.permission === 'granted') {
+                            const nearby = spotsWithDist.filter(s => s.dist < 0.5);
+                            if (nearby.length > 0) {
+                                // Simple throttle to avoid spam could be added here
+                                // For now, just a concept alert
+                                // new Notification(`附近有熱門景點：${nearby[0].name}`, { body: nearby[0].desc });
+                            }
+                        }
+                    }, (err) => console.error(err), { enableHighAccuracy: true });
+                }
+            };
+
+            useEffect(() => {
+                // If already granted, start watching
+                if (Notification.permission === 'granted') {
+                    startWatchingLocation();
+                }
+            }, []);
+
+            return (
+                <div className="pb-24 pt-40 px-4 h-full overflow-y-auto bg-snow">
+                     <div className="flex justify-between items-center mb-4">
+                        <h2 className="text-2xl font-bold text-gray-800">熱門推薦</h2>
+                        {permissionStatus !== 'granted' && (
+                            <button onClick={enableNotifications} className="text-xs bg-fuji text-white px-3 py-1 rounded-full shadow">
+                                <i className="fa-solid fa-bell mr-1"></i> 開啟附近通知
+                            </button>
+                        )}
+                     </div>
+                     
+                     <p className="text-gray-500 text-sm mb-6">
+                        {userLoc ? "已依據您的距離排序" : "依地區分類推薦"}
+                     </p>
+
+                     {userLoc ? (
+                         // Show Flat list sorted by distance
+                         <div className="space-y-3">
+                            {sortedSpots.map((item, i) => (
+                                <div key={i} className="bg-white rounded-xl p-4 shadow-sm border border-gray-50 flex justify-between items-center hover:bg-gray-50 transition-colors">
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded">{item.area}</span>
+                                            <span className="text-xs text-fuji font-bold">
+                                                <i className="fa-solid fa-location-dot"></i> {item.dist ? `${item.dist.toFixed(1)}km` : ''}
+                                            </span>
+                                        </div>
+                                        <h3 className="font-bold text-lg text-gray-700">{item.name}</h3>
+                                        <p className="text-xs text-gray-400 mt-1">{item.desc}</p>
+                                        <div className="flex items-center gap-1 mt-1">
+                                            <i className="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                            <span className="text-sm font-bold text-gray-500">{item.rating}</span>
+                                        </div>
+                                    </div>
+                                    <a href={`https://www.google.com/maps/search/?api=1&query=${item.name}`} target="_blank" className="bg-blue-50 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center hover:bg-blue-100 transition-colors shadow-sm">
+                                        <i className="fa-solid fa-location-arrow"></i>
+                                    </a>
+                                </div>
+                            ))}
+                         </div>
+                     ) : (
+                         // Show Grouped list
+                         Object.entries(groupedSpots).map(([area, spots]) => (
+                             <div key={area} className="mb-6">
+                                 <h3 className="text-lg font-bold text-gray-600 mb-3 ml-1 border-l-4 border-fuji pl-2">{area}</h3>
+                                 <div className="space-y-3">
+                                    {spots.map((item, i) => (
+                                        <div key={i} className="bg-white rounded-xl p-4 shadow-sm border border-gray-50 flex justify-between items-center hover:bg-gray-50 transition-colors">
+                                            <div>
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded">{item.type}</span>
+                                                </div>
+                                                <h3 className="font-bold text-lg text-gray-700">{item.name}</h3>
+                                                <p className="text-xs text-gray-400 mt-1">{item.desc}</p>
+                                                <div className="flex items-center gap-1 mt-1">
+                                                    <i className="fa-solid fa-star text-yellow-400 text-xs"></i>
+                                                    <span className="text-sm font-bold text-gray-500">{item.rating}</span>
+                                                </div>
+                                            </div>
+                                            <a href={`https://www.google.com/maps/search/?api=1&query=${item.name}`} target="_blank" className="bg-blue-50 text-blue-600 w-10 h-10 rounded-full flex items-center justify-center hover:bg-blue-100 transition-colors shadow-sm">
+                                                <i className="fa-solid fa-location-arrow"></i>
+                                            </a>
+                                        </div>
+                                    ))}
+                                 </div>
+                             </div>
+                         ))
+                     )}
+                </div>
+            );
+        };
+
+        const MemoryTab = () => {
+            const [memories, setMemories] = useState([]);
+            const [uploading, setUploading] = useState(false);
+            const [storageMode, setStorageMode] = useState('loading');
+            const containerRef = useRef(null);
+
+            useEffect(() => {
+                let unsubscribe = () => {};
+                
+                const initStorage = async () => {
+                    const mode = await storageService.init();
+                    setStorageMode(mode);
+                    unsubscribe = storageService.subscribeMemories((data) => {
+                        setMemories(data);
+                    });
+                };
+
+                initStorage();
+
+                return () => {
+                    unsubscribe();
+                };
+            }, []);
+
+            const handleAddPhoto = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                setUploading(true);
+                try {
+                    const compressedBase64 = await compressImage(file);
+                    
+                    const newMemory = {
+                        url: compressedBase64,
+                        desc: '美好回憶',
+                        rotation: Math.random() * 8 - 4,
+                        marginTop: Math.random() * 30, 
+                        translateY: Math.random() * 20 - 10,
+                    };
+
+                    const added = await storageService.addMemory(newMemory);
+                    if (storageService.type === 'local') {
+                        setMemories(prev => [added, ...prev]);
+                    }
+                } catch (err) {
+                    console.error("Error adding photo:", err);
+                    alert("上傳失敗");
+                } finally {
+                    setUploading(false);
+                }
+            };
+
+            const handleDelete = async (id) => {
+                if(confirm("確定要刪除這張照片嗎？")) {
+                    try {
+                        await storageService.deleteMemory(id);
+                        if (storageService.type === 'local') {
+                            setMemories(prev => prev.filter(m => m.id !== id));
+                        }
+                    } catch (err) {
+                        console.error("Delete failed:", err);
+                        alert("刪除失敗");
+                    }
+                }
+            };
+
+            const updateDesc = async (id, newDesc) => {
+                 setMemories(prev => prev.map(m => m.id === id ? {...m, desc: newDesc} : m));
+                 try {
+                    await storageService.updateMemory(id, newDesc);
+                 } catch (err) {
+                     console.error("Update failed:", err);
+                 }
+            };
+
+            return (
+                <div className="h-full w-full bg-cork overflow-y-auto pb-32 pt-28 relative hide-scroll" ref={containerRef}>
+                    <h2 className="fixed top-28 mt-4 left-0 right-0 text-center text-white font-bold text-2xl drop-shadow-md z-0 pointer-events-none mix-blend-overlay">旅の思い出</h2>
+                    
+                    {/* Storage Mode Indicator */}
+                    <div className="fixed top-28 mt-12 left-0 right-0 flex justify-center z-0 pointer-events-none">
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full ${storageMode === 'firebase' ? 'bg-green-500/20 text-green-100' : 'bg-yellow-500/20 text-yellow-100'}`}>
+                            {storageMode === 'firebase' ? '● 雲端連線中' : '● 本機儲存模式'}
+                        </span>
+                    </div>
+                    
+                    <div className="p-6 w-full min-h-full flex flex-wrap items-start justify-center gap-x-6 gap-y-0 pt-16 relative z-10 pb-40">
+                         {memories.map((photo) => (
+                            <div 
+                                key={photo.id} 
+                                className="polaroid-container relative w-[42%] max-w-[170px] flex-shrink-0"
+                                style={{ 
+                                    transform: `rotate(${photo.rotation}deg) translateY(${photo.translateY || 0}px)`,
+                                    marginTop: `${photo.marginTop}px`,
+                                    marginBottom: '-30px'
+                                }}
+                            >
+                                <div className="polaroid-card group transition-transform hover:scale-105 hover:z-50 duration-200">
+                                    <div 
+                                        onClick={(e) => { 
+                                            e.stopPropagation(); 
+                                            e.preventDefault();
+                                            handleDelete(photo.id); 
+                                        }}
+                                        className="absolute -top-3 -right-3 w-8 h-8 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg z-[60] cursor-pointer active:scale-90 hover:bg-red-600 transition-colors border-2 border-white"
+                                    >
+                                        <i className="fa-solid fa-times text-sm pointer-events-none"></i>
+                                    </div>
+
+                                    <div className="aspect-square bg-gray-100 mb-2 overflow-hidden pointer-events-none border border-gray-100">
+                                        <img src={photo.url} className="w-full h-full object-cover block" />
+                                    </div>
+                                    
+                                    <div className="washi-tape top-[-15px] left-[50%] -translate-x-1/2 opacity-90 transform -rotate-1 pointer-events-none"></div>
+
+                                    <div className="mt-2 px-1 relative z-40">
+                                        <input 
+                                            value={photo.desc}
+                                            onChange={(e) => updateDesc(photo.id, e.target.value)}
+                                            className="bg-transparent border-b border-dashed border-gray-300 focus:border-gray-400 text-center text-gray-700 w-full outline-none text-sm placeholder-gray-300"
+                                            onClick={(e) => e.stopPropagation()}
+                                            placeholder="寫點什麼..."
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                         ))}
+
+                        {memories.length === 0 && !uploading && (
+                            <div className="text-white/60 text-center mt-20 w-full">
+                                <i className="fa-solid fa-camera text-4xl mb-4 opacity-50"></i>
+                                <p>相簿是空的<br/>上傳第一張照片吧！</p>
+                            </div>
+                        )}
+                        
+                        {uploading && (
+                            <div className="text-white/80 text-center mt-4 w-full">
+                                <i className="fa-solid fa-spinner fa-spin text-2xl"></i>
+                                <p className="text-xs mt-2">處理中...</p>
+                            </div>
+                        )}
+                    </div>
+
+                    <label className={`fixed bottom-24 right-6 w-14 h-14 bg-fuji rounded-full shadow-lg flex items-center justify-center text-white text-xl z-50 cursor-pointer hover:bg-blue-500 transition-colors active:scale-95 border-2 border-white ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                        <i className="fa-solid fa-plus"></i>
+                        <input type="file" className="hidden" accept="image/*" onChange={handleAddPhoto} disabled={uploading} />
+                    </label>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('itinerary');
+            const [itinerary, setItinerary] = useState(INITIAL_ITINERARY);
+            const [members, setMembers] = useState(DEFAULT_MEMBERS);
+            const [tripTitle, setTripTitle] = useState('北海道雪季自由行');
+            const [storageMode, setStorageMode] = useState('loading');
+            const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+            const [isTransportOpen, setIsTransportOpen] = useState(false);
+            const [isMemberModalOpen, setIsMemberModalOpen] = useState(false);
+
+            // Initial Load
+            useEffect(() => {
+                let unsubscribeItin = () => {};
+                let unsubscribeMembers = () => {};
+
+                const initStorage = async () => {
+                    const mode = await storageService.init();
+                    setStorageMode(mode);
+                    
+                    unsubscribeItin = storageService.subscribeItinerary((data) => {
+                        setItinerary(data);
+                    }, INITIAL_ITINERARY);
+
+                    unsubscribeMembers = storageService.subscribeMembers((data) => {
+                        setMembers(data);
+                    }, DEFAULT_MEMBERS);
+                };
+                initStorage();
+                return () => {
+                    unsubscribeItin();
+                    unsubscribeMembers();
+                };
+            }, []);
+
+            const handleSaveItinerary = async (newItinerary) => {
+                await storageService.saveItinerary(newItinerary);
+            };
+
+            // Global update when renaming a member
+            const updateItineraryMembers = (oldName, newName) => {
+                const newItinerary = itinerary.map(day => ({
+                    ...day,
+                    spots: day.spots.map(spot => ({
+                        ...spot,
+                        payer: spot.payer === oldName ? newName : spot.payer,
+                        splitBy: spot.splitBy ? spot.splitBy.map(m => m === oldName ? newName : m) : spot.splitBy
+                    }))
+                }));
+                setItinerary(newItinerary);
+                handleSaveItinerary(newItinerary);
+            };
+
+            const headerClass = activeTab === 'memory'
+                ? "absolute top-0 w-full z-40 px-6 pt-12 pb-14 bg-gradient-to-b from-white via-white to-transparent pointer-events-none transition-all duration-300"
+                : "absolute top-0 w-full z-40 px-6 pt-12 pb-14 bg-snow shadow-sm transition-all duration-300";
+
+            return (
+                <>
+                    <SettingsModal 
+                        isOpen={isSettingsOpen} 
+                        onClose={() => setIsSettingsOpen(false)} 
+                        onSave={() => window.location.reload()} 
+                    />
+
+                    <TransportModal
+                        isOpen={isTransportOpen}
+                        onClose={() => setIsTransportOpen(false)}
+                    />
+
+                    <MemberModal
+                        isOpen={isMemberModalOpen}
+                        onClose={() => setIsMemberModalOpen(false)}
+                        members={members}
+                        setMembers={setMembers}
+                        updateItineraryMembers={updateItineraryMembers}
+                    />
+
+                    {/* Header */}
+                    <div className={headerClass}>
+                        <div className="flex justify-between items-start pointer-events-auto">
+                            <div>
+                                <input 
+                                    value={tripTitle}
+                                    onChange={(e) => setTripTitle(e.target.value)}
+                                    className="text-2xl font-bold text-fuji bg-transparent outline-none w-full placeholder-fuji/50"
+                                />
+                                <div 
+                                    onClick={() => setIsSettingsOpen(true)}
+                                    className="text-xs text-gray-400 mt-1 font-mono tracking-wider flex gap-2 items-center cursor-pointer hover:bg-gray-100 rounded px-1 -ml-1 transition-colors w-fit"
+                                >
+                                    <span>2026.01.15 - 01.21</span>
+                                    {storageMode === 'firebase' ? (
+                                        <span className="flex items-center gap-1 text-green-500 font-bold">
+                                            <span className="w-2 h-2 rounded-full bg-green-500"></span> 雲端
+                                        </span>
+                                    ) : (
+                                        <span className="flex items-center gap-1 text-gray-400">
+                                            <span className="w-2 h-2 rounded-full bg-gray-300"></span> 本機
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="flex -space-x-2 cursor-pointer" onClick={() => setIsMemberModalOpen(true)}>
+                                {members.map((m) => (
+                                    <div key={m.id} className="w-8 h-8 rounded-full border-2 border-white flex items-center justify-center text-[10px] font-bold text-white shadow-sm transition-transform hover:scale-110" style={{backgroundColor: m.color}}>
+                                        {m.name[0]}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main Content Area */}
+                    <div className="flex-1 h-full relative">
+                        {activeTab === 'itinerary' && <ItineraryTab itinerary={itinerary} setItinerary={setItinerary} onSave={handleSaveItinerary} members={members} />}
+                        {activeTab === 'expense' && <ExpenseTab itinerary={itinerary} members={members} />}
+                        {activeTab === 'hot' && <HotTab />}
+                        {activeTab === 'memory' && <MemoryTab />}
+                    </div>
+
+                    {/* Floating Bottom Nav */}
+                    <div className="absolute bottom-6 left-6 right-6 z-50">
+                        <div className="bg-white/90 backdrop-blur-md rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-white/50 p-2 flex justify-between items-center px-6">
+                            {[
+                                { id: 'itinerary', icon: 'fa-map-location-dot', label: '行程' },
+                                { id: 'expense', icon: 'fa-calculator', label: '記帳' },
+                                { id: 'hot', icon: 'fa-fire', label: '熱門' },
+                                { id: 'memory', icon: 'fa-images', label: '回憶' },
+                            ].map(tab => (
+                                <button 
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={`flex flex-col items-center gap-1 w-14 transition-all duration-300 ${activeTab === tab.id ? 'text-fuji -translate-y-2' : 'text-gray-400 hover:text-gray-600'}`}
+                                >
+                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center text-lg transition-all ${activeTab === tab.id ? 'bg-fuji text-white shadow-lg shadow-fuji/40' : ''}`}>
+                                        <i className={`fa-solid ${tab.icon}`}></i>
+                                    </div>
+                                    <span className={`text-[10px] font-bold ${activeTab === tab.id ? 'opacity-100' : 'opacity-0 scale-0'}`}>{tab.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
